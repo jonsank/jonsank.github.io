@@ -13,7 +13,7 @@ export function algorithmTrace(kind, values) {
   const a = [...values], n = a.length, steps = [], water = a.map(() => 0);
   let l = 0, r = n - 1, i = null, value = 0;
   const push = (label, why, extra = {}) => steps.push({
-    a, l, r, i, water: water.slice(), value: Array.isArray(value) ? value.slice() : value, label, why, ...extra
+    a: a.slice(), l, r, i, water: water.slice(), value: Array.isArray(value) ? value.slice() : value, label, why, ...extra
   });
   if (kind === 'container') {
     while (l < r) {
@@ -42,9 +42,11 @@ export function algorithmTrace(kind, values) {
     }
     push('总水量是 ' + value, '各格的水量都已结算完毕。', {L, R});
   } else if (kind === 'triplet') {
-    a.sort((x, y) => x - y); value = []; l = r = null;
-    push('先排序', '固定一个数，在有序后缀中寻找另外两个数。');
-    for (i = 0; i < n; i++) {
+    value = []; l = r = null;
+    push('原始数组', '第一步是从小到大排序，让后面的指针移动有依据。');
+    a.sort((x, y) => x - y);
+    push('排序完成', '固定一个数，在有序后缀中寻找另外两个数。');
+    for (i = 0; i < n - 2; i++) {
       l = r = null;
       if (a[i] > 0) { push('提前结束', '固定值已经是正数，后缀也都是正数。'); break; }
       if (i && a[i] === a[i - 1]) { push('跳过重复固定值 ' + a[i], '上一次固定同一个值时，已经检查过当前后缀。'); continue; }

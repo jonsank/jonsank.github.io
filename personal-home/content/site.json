@@ -25,7 +25,7 @@
       "visual": "container",
       "demo": false,
       "title": "11. 盛最多水的容器：为什么敢丢掉短板？",
-      "description": "「短板决定水位」只解释了面积怎么算。真正要证明的是，移动短板不会漏掉更好的答案。",
+      "description": "从短板决定水位出发，证明为什么可以舍弃一整组候选，而不漏掉最大面积。",
       "date": "2026-12-14",
       "tags": [
         "双指针",
@@ -33,24 +33,39 @@
       ],
       "sections": [
         {
-          "heading": "排除一整组候选",
+          "heading": "题意与我的切入点",
           "paragraphs": [
-            "假设当前左端不高于右端。保留左端，把右端换成中间任意一根柱子，宽度一定变小，水位最多还是左端的高度。所以当前这一对的面积，不小于所有仍以这一根柱子为左边界的候选。更新答案之后，可以丢掉左端。",
-            "右端更短时同理。两端等高时任选一边；下面的写法移右端。"
+            "给定一排竖线，选两根作为容器边界，目标是让装水面积最大。例如 [1, 8, 6, 2, 5, 4, 8, 3, 7] 的答案是 49。",
+            "我先在数组两端放上指针。这样宽度最大，但接下来不能只看谁更高：同一对边界的面积等于宽度乘较矮的高度。真正要回答的是，缩小宽度时，哪一端可以放心丢掉？"
           ]
         },
         {
-          "heading": "用小例子走一遍",
+          "heading": "为什么移动短板不会漏掉最优解",
           "paragraphs": [
-            "[1, 2, 4, 3] 的初始面积是 3。保留左端，换到高度 4 的柱子，面积反而只有 2。放弃左端后，高度 2 与高度 3 的两端就能得到面积 4。"
+            "假设左边不高于右边。如果左端保持不动，右端换成中间任何一根柱子，水位仍然至多等于左边的高度，宽度只会变小。所以，所有以这一根短板为端点的候选，都不会比刚算出来的面积更大。",
+            "因此可以记下当前面积，舍弃较矮的一端。两端等高时，舍弃任意一侧都不会漏解；我的实现选右侧。移动短板不保证下一步的面积增大，只是为提高有效高度保留了机会。"
+          ]
+        },
+        {
+          "heading": "把这个判断放到一个小数组里",
+          "paragraphs": [
+            "看 [1, 2, 4, 3]。初始两端面积是 3；若保留左端、把右端换成更高的 4，面积反而只有 2。舍弃左端后，2 和 3 隔着两个单位，面积变成 4。",
+            "题目不是要求每一步都变好。只要每次丢掉的那一组候选，不可能超过已经记录的答案，就能继续缩小范围。"
           ]
         },
         {
           "heading": "Python 实现",
           "paragraphs": [
-            "每轮至少排除一个端点，时间 O(n)，额外空间 O(1)。"
+            "本轮面积用移动前的两个端点计算。代码随后移动一端，再用刚算出的面积更新最大值。"
           ],
-          "code": "def max_area(height):\n    left, right = 0, len(height) - 1\n    best = 0\n    while left < right:\n        area = (right - left) * min(height[left], height[right])\n        best = max(best, area)\n        if height[right] <= height[left]:\n            right -= 1\n        else:\n            left += 1\n    return best"
+          "code": "class Solution:\n    def maxArea(self, height: list[int]) -> int:\n        left = 0\n        right = len(height) - 1\n        max_area = 0\n\n        while left < right:\n            area = (right - left) * min(height[left], height[right])\n            if height[right] <= height[left]:\n                right -= 1\n            else:\n                left += 1\n\n            max_area = max(max_area, area)\n\n        return max_area"
+        },
+        {
+          "heading": "复杂度与复盘",
+          "paragraphs": [
+            "每轮让两个端点的距离恰好减少 1，共检查 n − 1 对，时间 O(n)，额外空间 O(1)。",
+            "下次遇到双指针，我会先问：这一步具体排除了哪些候选？为什么它们不可能改善答案？"
+          ]
         }
       ],
       "problemUrl": "https://leetcode.cn/problems/container-with-most-water/",
@@ -69,8 +84,8 @@
       "type": "algorithm",
       "visual": "triplet",
       "demo": false,
-      "title": "15. 三数之和：找到答案后，为什么还会死循环？",
-      "description": "先证明和偏大或偏小时可以排除哪一端，再用三个数构造出命中后不推进的最小反例。",
+      "title": "15. 三数之和：固定一个数，把三数变成两数",
+      "description": "借用两数之和的思路：固定一个数，在排序后的后缀里凑出另外两个，并在搜索中去重。",
       "date": "2026-12-14",
       "tags": [
         "双指针",
@@ -78,36 +93,53 @@
       ],
       "sections": [
         {
-          "heading": "把三数问题拆成有序的两数问题",
+          "heading": "题意与我的切入点",
           "paragraphs": [
-            "排序后固定三元组的第一个值，在有序后缀中用左右端点凑出另外两个数。若和偏小，固定当前左端，把右端换成任何更小的值，也不可能凑够，因此排除左端。若和偏大，对称地排除右端。"
+            "给定一个整数数组，从三个不同位置取数，找出所有和为 0 的不同三元组。示例 [-1, 0, 1, 2, -1, -4] 的答案是 [[-1, -1, 2], [-1, 0, 1]]。",
+            "我想到之前做过的两数之和：如果 a 已知，a + b = target 可以改写成 b = target − a。这里也可以先固定 a，把 a + b + c = 0 改成 b + c = −a。",
+            "我先排序，再把固定数放在当前三元组的最左位置。这样只需要在它右侧的有序后缀里找另外两个数。"
           ]
         },
         {
-          "heading": "去重与推进是两件事",
+          "heading": "和偏大时，为什么只移动右端",
           "paragraphs": [
-            "在 [-1, 0, 1] 中，第一次试算恰好命中，而且不存在重复值。若只记录结果、运行去重循环，左右端点仍留在原地。下一轮会无限重复。",
-            "命中后，先跳过左右两侧相同的值，再把两个指针各往里移动一次。去重负责避免重复输出，移动负责让搜索区间变小。外层也要跳过相同的固定值。用 [0, 0, 0, 0] 检查：只应输出一个 [0, 0, 0]。"
+            "固定 a 后，如果当前和偏大，保留右端，只把左端向右移，得到的数只会一样大或更大；因此当前右端不可能再与这个区间里的其他左端凑出 0，可以排除它。",
+            "如果当前和偏小，保留左端并把右端往左移，和只会一样小或更小，可以排除左端。如果正好是 0，就记下当前三元组，继续找其他组合。"
+          ]
+        },
+        {
+          "heading": "在搜索时去重，也要保证搜索会结束",
+          "paragraphs": [
+            "外层：相同的 a 只固定一次。第一次固定时，右侧已经包含后一次能搜到的候选，不需要重复检查。",
+            "内层：找到一组后，跳过左右两边与刚用过的值相同的元素，再把两个指针各往里移一步。想象 [-1, 0, 1]：如果只写跳过重复值，没有一个去重循环会执行；两个指针停在原地，下一轮还是同一组。",
+            "可以用 [0, 0, 0, 0] 检查去重，答案应只有一组。再用 [-1, 0, 1] 检查命中后仍能结束。"
           ]
         },
         {
           "heading": "Python 实现",
           "paragraphs": [
-            "总时间 O(n²)。双指针阶段本身只用 O(1) 额外空间；Python 排序最坏需要 O(n) 辅助空间，不计输出。这一版会原地改变输入列表的顺序。"
+            "外层最多走到倒数第三个位置，为右侧保留两个数。固定数大于 0 时，后面的数也都是正数，可以提前结束。"
           ],
-          "code": "def three_sum(nums):\n    nums.sort()\n    result = []\n    for i, value in enumerate(nums):\n        if value > 0:\n            break\n        if i and value == nums[i - 1]:\n            continue\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            total = value + nums[left] + nums[right]\n            if total < 0:\n                left += 1\n            elif total > 0:\n                right -= 1\n            else:\n                result.append([value, nums[left], nums[right]])\n                while left < right and nums[left] == nums[left + 1]:\n                    left += 1\n                while left < right and nums[right] == nums[right - 1]:\n                    right -= 1\n                left += 1\n                right -= 1\n    return result"
+          "code": "class Solution:\n    def threeSum(self, nums: list[int]) -> list[list[int]]:\n        nums.sort()\n        result = []\n\n        for i in range(len(nums) - 2):\n            first = nums[i]\n            if first > 0:\n                break\n            if i > 0 and first == nums[i - 1]:\n                continue\n\n            left, right = i + 1, len(nums) - 1\n            while left < right:\n                total = first + nums[left] + nums[right]\n                if total > 0:\n                    right -= 1\n                elif total < 0:\n                    left += 1\n                else:\n                    result.append([first, nums[left], nums[right]])\n\n                    while left < right and nums[left] == nums[left + 1]:\n                        left += 1\n                    while left < right and nums[right] == nums[right - 1]:\n                        right -= 1\n\n                    right -= 1\n                    left += 1\n\n        return result"
+        },
+        {
+          "heading": "复杂度与复盘",
+          "paragraphs": [
+            "排序 O(n log n)，每次固定后最多线性扫一遍，合计 O(n²)。搜索本身只用 O(1) 额外空间；计入 Python 排序的临时空间，最坏 O(n)，不含返回结果。",
+            "和两数之和的联系在于先固定一个量，和普通去重不同的是：有序性已经让我们能直接跳过重复值，不必等结果全部收集完再筛。"
+          ]
         }
       ],
       "problemUrl": "https://leetcode.cn/problems/3sum/",
       "demoExample": [
-        -4,
-        -1,
         -1,
         0,
         1,
-        2
+        2,
+        -1,
+        -4
       ],
-      "demoIntro": "数组先排序。看固定值 i 与两端 L、R 的和，如何决定下一步。",
+      "demoIntro": "先看输入怎样排序，再看固定位置 i 和两端 L、R 如何随三数之和移动。",
       "demoSummary": "这个例子有两组三元组：[-1, -1, 2] 和 [-1, 0, 1]。",
       "demoCaption": "本轮三数之和"
     },
@@ -117,7 +149,7 @@
       "visual": "rain",
       "demo": false,
       "title": "42. 接雨水：右侧没扫完，怎么先算左边？",
-      "description": "另一侧不必已经求出真正的最高点，只要见过一根足够高的柱子，就能把这一格的水量算定。",
+      "description": "从单格水量出发，解释为什么不必扫完整个数组，就能结算较低一侧的积水。",
       "date": "2026-12-14",
       "tags": [
         "双指针",
@@ -125,24 +157,40 @@
       ],
       "sections": [
         {
-          "heading": "右侧只需要一个下界",
+          "heading": "题意与我的切入点",
           "paragraphs": [
-            "看 [3, 1, 0, 5, 4]。从两端开始，已知外侧有高度 3 和 4 的柱子。左指针走到高度 1 时，右边已知的 4 就足够挡住水，左边的 3 决定水位。后来找到更高的 5，也不会改变这一格的 2 格水量。",
-            "一般地，先处理已知最高点较低的一边。新柱子若低于这边旧的最高点，对侧已有足够高的挡板，可以直接加高度差；新柱子若更高，它本身就是这一侧新的最高点，这一格的水量是零。"
+            "每根柱子宽度为 1，求下雨后柱子之间一共能存多少水。例如 [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1] 一共能存 6。",
+            "我先单看一格：水位取决于它左右最高挡板中较低的一块，再减去本格柱高。所以我用两个指针从两端往中间走，分别记下目前见过的最高高度，而不是每到一格都重新向两边找。"
           ]
         },
         {
-          "heading": "更新最高点在前，计算差值在后",
+          "heading": "为什么较低的一侧能先算",
           "paragraphs": [
-            "先更新 max，再减当前高度，自然覆盖零水量的情况。趟完 [3, 1, 0, 5, 4] 得到 2 + 3 = 5。对比第 11 题：那里排除一组不可能更优的候选，这里直接结算一格已经不会再变的贡献。"
+            "如果左侧已知最高点比右侧低，就把左指针右移一格。新柱子没超过原来的左侧最高点时，右边已经有一根足够高的挡板，所以这一格的水位由左侧最高点决定。右边没扫到的部分即使有更高的柱子，也不会改变答案。",
+            "如果新柱子反而更高，它本身就是新的左侧最高点，左边没有柱子能在这一格上方挡住水，所以这一格积水为 0。于是可以统一写成：先更新这一侧的最高点，再减当前柱高。",
+            "右侧较低时同理。我的代码只在左侧严格较低时移动左针，相等时走右侧。"
+          ]
+        },
+        {
+          "heading": "用五根柱子看懂已结算的水",
+          "paragraphs": [
+            "看 [3, 1, 0, 5, 4]。右边一开始就看见高度 4，已经够挡住左侧高度 3 的水位。因此高度 1 和 0 的两个位置分别积 2 和 3 格水。",
+            "接下来发现中间更高的 5，并不会影响前面算好的两个位置。对 5 自己，左侧最高点更新为 5，所以它积水为 0。"
           ]
         },
         {
           "heading": "Python 实现",
           "paragraphs": [
-            "两边的已知最高点相等时，这一版处理右侧。时间 O(n)，额外空间 O(1)。"
+            "按原题的非空输入约束，直接用首尾柱高初始化。两个指针没有相遇时，每轮只处理一侧。"
           ],
-          "code": "def trap(height):\n    if not height:\n        return 0\n    left, right = 0, len(height) - 1\n    leftmax, rightmax = height[left], height[right]\n    volume = 0\n    while left < right:\n        if leftmax < rightmax:\n            left += 1\n            leftmax = max(leftmax, height[left])\n            volume += leftmax - height[left]\n        else:\n            right -= 1\n            rightmax = max(rightmax, height[right])\n            volume += rightmax - height[right]\n    return volume"
+          "code": "class Solution:\n    def trap(self, height: list[int]) -> int:\n        left, right = 0, len(height) - 1\n        left_max, right_max = height[left], height[right]\n        volume = 0\n\n        while left < right:\n            if left_max < right_max:\n                left += 1\n                left_max = max(left_max, height[left])\n                volume += left_max - height[left]\n            else:\n                right -= 1\n                right_max = max(right_max, height[right])\n                volume += right_max - height[right]\n\n        return volume"
+        },
+        {
+          "heading": "复杂度与复盘",
+          "paragraphs": [
+            "两个指针只向内走，总时间 O(n)，额外空间 O(1)。",
+            "这题和盛最多水的容器都看较低一侧，但理由不同：容器题用短板排除一整组候选；接雨水则利用已经看到的挡板，算定一个位置的贡献。"
+          ]
         }
       ],
       "problemUrl": "https://leetcode.cn/problems/trapping-rain-water/",

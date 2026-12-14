@@ -41,7 +41,7 @@ for (const note of notes) {
   const file = 'algorithms/' + note.id + '/index.html';
   assert(result.pages.includes(file), '算法笔记缺少独立页面：' + note.id);
   const html = readFileSync(path.join(result.outputDirectory,file),'utf8');
-  assert(html.includes('<pre tabindex="0" aria-label="Python 示例"><code>def '));
+  assert(html.includes('<pre tabindex="0" aria-label="Python 示例"><code>class Solution:'));
   assert(html.includes('&lt;'), '代码比较运算符应正确转义');
   assert(!html.includes('class="entry-demo"'));
   assert(html.includes('href="' + note.problemUrl + '"'));
@@ -57,6 +57,15 @@ assert.equal(last('container',[1,2,4,3]).value,4);
 assert.equal(last('rain',[3,1,0,5,4]).value,5);
 assert.deepEqual(last('triplet',[-4,-1,-1,0,1,2]).value,[[-1,-1,2],[-1,0,1]]);
 assert.deepEqual(last('triplet',[0,0,0,0]).value,[[0,0,0]]);
+const unsorted = [-1,0,1,2,-1,-4];
+const trace = algorithmTrace('triplet',unsorted);
+assert.deepEqual(trace[0].a, unsorted);
+assert.deepEqual(trace[1].a, [-4,-1,-1,0,1,2]);
+assert.deepEqual(trace.at(-1).value,[[-1,-1,2],[-1,0,1]]);
+assert(trace.every(frame=>frame.i===null || frame.i<unsorted.length-2));
+assert.equal(last('container',[1,8,6,2,5,4,8,3,7]).value,49);
+assert.equal(last('rain',[0,1,0,2,1,0,1,3,2,1,2,1]).value,6);
+
 // Exhaustive short arrays keep every displayed final answer honest.
 let traceCases = 0;
 for (let n=2;n<=6;n++) {
