@@ -40,6 +40,10 @@ npm run check  # 生成页面，检查链接并验证新增栏目
 
 头像在 `public/assets/avatar.jpg`；插画在 `public/assets/wireframe.svg` 与 `src/covers.mjs`。修改源码而非 `dist/`，重新生成时 `dist/` 会被完整替换。
 
+## 给算法笔记加原题与演示
+
+现有三篇算法笔记的 `problemUrl` 指向力扣原题；`demoExample`、`demoIntro` 和 `demoSummary` 提供示例与备用说明。交互支持单步执行、回退、进度滑块、自定义数组和按需播放。没有 JavaScript 时仍能读到图例、示例和解题正文。演示逻辑在 `src/algorithm-demo.mjs`，界面不需要额外依赖。
+
 ## 新增栏目
 
 在 `sections` 数组增加一项，例如：

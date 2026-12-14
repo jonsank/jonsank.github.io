@@ -52,7 +52,17 @@
           ],
           "code": "def max_area(height):\n    left, right = 0, len(height) - 1\n    best = 0\n    while left < right:\n        area = (right - left) * min(height[left], height[right])\n        best = max(best, area)\n        if height[right] <= height[left]:\n            right -= 1\n        else:\n            left += 1\n    return best"
         }
-      ]
+      ],
+      "problemUrl": "https://leetcode.cn/problems/container-with-most-water/",
+      "demoExample": [
+        1,
+        2,
+        4,
+        3
+      ],
+      "demoIntro": "先看两端画出的矩形，再观察为什么移动较矮的一端。",
+      "demoSummary": "第一次检查的面积是 3；放弃左端后，下一对的面积是 4。",
+      "demoCaption": "当前容量"
     },
     {
       "id": "015-three-sum",
@@ -87,7 +97,19 @@
           ],
           "code": "def three_sum(nums):\n    nums.sort()\n    result = []\n    for i, value in enumerate(nums):\n        if value > 0:\n            break\n        if i and value == nums[i - 1]:\n            continue\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            total = value + nums[left] + nums[right]\n            if total < 0:\n                left += 1\n            elif total > 0:\n                right -= 1\n            else:\n                result.append([value, nums[left], nums[right]])\n                while left < right and nums[left] == nums[left + 1]:\n                    left += 1\n                while left < right and nums[right] == nums[right - 1]:\n                    right -= 1\n                left += 1\n                right -= 1\n    return result"
         }
-      ]
+      ],
+      "problemUrl": "https://leetcode.cn/problems/3sum/",
+      "demoExample": [
+        -4,
+        -1,
+        -1,
+        0,
+        1,
+        2
+      ],
+      "demoIntro": "数组先排序。看固定值 i 与两端 L、R 的和，如何决定下一步。",
+      "demoSummary": "这个例子有两组三元组：[-1, -1, 2] 和 [-1, 0, 1]。",
+      "demoCaption": "本轮三数之和"
     },
     {
       "id": "042-trapping-rain-water",
@@ -122,7 +144,18 @@
           ],
           "code": "def trap(height):\n    if not height:\n        return 0\n    left, right = 0, len(height) - 1\n    leftmax, rightmax = height[left], height[right]\n    volume = 0\n    while left < right:\n        if leftmax < rightmax:\n            left += 1\n            leftmax = max(leftmax, height[left])\n            volume += leftmax - height[left]\n        else:\n            right -= 1\n            rightmax = max(rightmax, height[right])\n            volume += rightmax - height[right]\n    return volume"
         }
-      ]
+      ],
+      "problemUrl": "https://leetcode.cn/problems/trapping-rain-water/",
+      "demoExample": [
+        3,
+        1,
+        0,
+        5,
+        4
+      ],
+      "demoIntro": "比较两侧已知最高点，给较低的一侧结算一格水量。",
+      "demoSummary": "左侧已知最高点是 3，右侧已见到 4；中间高度为 1 和 0 的两格分别接 2 和 3，共 5。",
+      "demoCaption": "已结算的水量"
     },
     {
       "id": "rag-learning-notes",

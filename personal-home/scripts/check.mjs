@@ -3,11 +3,12 @@ import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { algorithmTrace, parseAlgorithmInput } from '../src/algorithm-demo.mjs';
 import { buildSite, readContent, validateContent } from './build.mjs';
 
 const data=readContent();
 const result=buildSite();
-for (const file of ['src/client.js','src/covers.mjs','scripts/build.mjs']) execFileSync(process.execPath,['--check',file]);
+for (const file of ['src/client.js','src/covers.mjs','src/algorithm-demo.mjs','scripts/build.mjs']) execFileSync(process.execPath,['--check',file]);
 let links=0;
 for (const file of result.pages) {
   const html=readFileSync(path.join(result.outputDirectory,file),'utf8');
@@ -43,7 +44,47 @@ for (const note of notes) {
   assert(html.includes('<pre tabindex="0" aria-label="Python 示例"><code>def '));
   assert(html.includes('&lt;'), '代码比较运算符应正确转义');
   assert(!html.includes('class="entry-demo"'));
+  assert(html.includes('href="' + note.problemUrl + '"'));
+  assert(html.includes('id="algorithm-demo"') && html.includes('aria-label="图例"'));
+  assert(html.includes('data-demo-static') && html.includes('#algorithm-demo'));
+  assert(html.includes('data-demo-range') && html.includes('data-demo-form'));
 }
+const last = (kind, values) => algorithmTrace(kind, values).at(-1);
+assert(existsSync(path.join(result.outputDirectory,'algorithm-demo.js')));
+assert.deepEqual(parseAlgorithmInput('triplet','[-4， -1, 0 2]'),[-4,-1,0,2]);
+for (const invalid of ['', '1', '1,,2', '-2,1', '1.5,2', '<img>,2', '1,100', Array(13).fill(1).join(',')]) assert.throws(() => parseAlgorithmInput('rain',invalid));
+assert.equal(last('container',[1,2,4,3]).value,4);
+assert.equal(last('rain',[3,1,0,5,4]).value,5);
+assert.deepEqual(last('triplet',[-4,-1,-1,0,1,2]).value,[[-1,-1,2],[-1,0,1]]);
+assert.deepEqual(last('triplet',[0,0,0,0]).value,[[0,0,0]]);
+// Exhaustive short arrays keep every displayed final answer honest.
+let traceCases = 0;
+for (let n=2;n<=6;n++) {
+  for(let seed=0;seed<4**n;seed++) {
+    const h=Array.from({length:n},(_,i)=>Math.floor(seed/4**i)%4);
+    let best=0, water=0;
+    for(let i=0;i<n;i++){
+      water+=Math.min(Math.max(...h.slice(0,i+1)),Math.max(...h.slice(i)))-h[i];
+      for(let j=i+1;j<n;j++) best=Math.max(best,(j-i)*Math.min(h[i],h[j]));
+    }
+    assert.equal(last('container',h).value,best);
+    const rain = last('rain',h);
+    assert.equal(rain.value,water);
+    assert.equal(rain.water.reduce((a,b)=>a+b,0),water);
+    traceCases+=2;
+    if(n<3) continue;
+    const a=h.map(v=>v-2), want=new Set();
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++){
+      if(a[i]+a[j]+a[k]===0) want.add([a[i],a[j],a[k]].sort((x,y)=>x-y).join(','));
+    }
+    const actual = last('triplet',a).value.map(row=>row.join(','));
+    assert.equal(actual.length,new Set(actual).size);
+    assert.deepEqual(new Set(actual),want);
+    traceCases++;
+  }
+}
+console.log('算法演示已与暴力结果比对 ' + traceCases + ' 次。');
+
 const invalidCode=structuredClone(data);
 invalidCode.entries.find(entry=>entry.type==='algorithm').sections[0].code=42;
 assert.throws(()=>validateContent(invalidCode),/正文配置不完整/);

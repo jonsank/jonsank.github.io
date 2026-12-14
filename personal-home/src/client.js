@@ -19,6 +19,7 @@
   let cleanupPage = () => {};
   let enteringAnimation;
   let fallbackTransition;
+  let demoModule;
 
   function makeKey() { return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`; }
   function absoluteURLs(root, base) {
@@ -73,7 +74,7 @@
     const target = { x:active.offsetLeft, y:active.offsetTop, width:active.offsetWidth, height:active.offsetHeight };
     state.animation?.cancel();
     Object.assign(lens.style, { opacity:'1', width:`${target.width}px`, height:`${target.height}px`, transform:`translate3d(${target.x}px,${target.y}px,0)` });
-    if (animate && state.ready && !reducedMotion.matches && typeof lens.animate === 'function' && Math.abs(from.x-target.x)+Math.abs(from.width-target.width)>1) {
+    if (animate && state.ready && !reducedMotion.matches && typeof lens.animate === 'function' && Math.abs(from.x-target.x)+Math.abs(from.y-target.y)+Math.abs(from.width-target.width)>1) {
       nav.classList.remove('is-travelling'); void nav.offsetWidth; nav.classList.add('is-travelling');
       const middle = (from.x+target.x)/2;
       const stretch = Math.min(16,Math.abs(from.x-target.x)*.08);
@@ -82,8 +83,9 @@
         { transform:`translate3d(${middle-stretch/2}px,${target.y}px,0)`, width:`${(from.width+target.width)/2+stretch}px`, height:`${target.height*.94}px`, borderRadius:'20px', offset:.45 },
         { transform:`translate3d(${target.x}px,${target.y}px,0)`, width:`${target.width}px`, height:`${target.height}px`, borderRadius:'24px' }
       ], { duration:460, easing:'cubic-bezier(.18,.82,.22,1)' });
+      glassEffects.refresh();
       const animation = state.animation;
-      animation.finished.catch(() => {}).finally(() => { if (state.animation === animation) nav.classList.remove('is-travelling'); });
+      animation.finished.catch(() => {}).finally(() => { if (state.animation === animation) { nav.classList.remove('is-travelling'); glassEffects.refresh(); } });
     }
     state.ready = true;
   }
@@ -110,6 +112,15 @@
   function mountPage(url) {
     cleanupPage();
     const controller=new AbortController(); cleanupPage=()=>controller.abort();
+    const forms = $$('[data-algorithm]', main);
+    if (forms.length) {
+      const demoURL = new URL('algorithm-demo.js', siteRoot);
+      if (revision) demoURL.searchParams.set('v',revision);
+      demoModule ??= import(demoURL.href).catch(() => { demoModule=undefined; return null; });
+      demoModule.then(module => {
+        if (module && !controller.signal.aborted) forms.forEach(form => module.mountAlgorithmDemo(form, controller.signal));
+      }).catch(() => { /* Static examples remain visible if interactive controls cannot load. */ });
+    }
     const search=$('#search');
     const cards=$$('#content-grid .content-card');
     if (search) {
@@ -325,6 +336,7 @@
     const selector='.header-inner.glass, .collection-tabs.glass, .nav-lens, .button.glass-control, .theme-toggle.glass-control, .search-box.glass-control';
     const transparency=matchMedia('(prefers-reduced-transparency: reduce)');
     const contrast=matchMedia('(prefers-contrast: more)');
+    const forcedColors=matchMedia('(forced-colors: active)');
     const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
     const ns='http://www.w3.org/2000/svg';
     const opticalSupport=/(?:Chrome|Chromium|Edg)\/[0-9]/.test(navigator.userAgent)&&CSS.supports('backdrop-filter','url("#clear-glass")');
@@ -379,7 +391,7 @@
     }
     function update(element) {
       const state=tracked.get(element);if(!state||!element.isConnected)return;
-      const enabled=opticalSupport&&!transparency.matches&&!contrast.matches;
+      const enabled=opticalSupport&&!transparency.matches&&!contrast.matches&&!forcedColors.matches&&!element.matches('.is-travelling .nav-lens');
       element.dataset.glassOptics=enabled?'refraction':'css';
       if(!enabled){element.style.removeProperty('--glass-refraction');state.key=null;return;}
       const width=element.offsetWidth,height=element.offsetHeight;
@@ -441,7 +453,7 @@
       }
     }
     document.addEventListener('pointermove',event=>{
-      if(!finePointer.matches||reducedMotion.matches||transparency.matches||contrast.matches)return;
+      if(!finePointer.matches||reducedMotion.matches||transparency.matches||contrast.matches||forcedColors.matches)return;
       const surface=event.target.closest?.('.clear-glass');
       if(hovered&&hovered!==surface)resetLight(hovered);
       hovered=surface;if(!surface)return;
@@ -450,7 +462,7 @@
       pointerFrame=requestAnimationFrame(()=>lightAt(surface,x,y));
     },{passive:true});
     document.addEventListener('pointerleave',()=>{if(hovered){resetLight(hovered);hovered=null;}});
-    for(const media of[transparency,contrast])media.addEventListener('change',()=>refresh());
+    for(const media of[transparency,contrast,forcedColors])media.addEventListener('change',()=>refresh());
     return{refresh};
   }
 })();

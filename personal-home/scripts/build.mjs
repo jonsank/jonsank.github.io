@@ -25,6 +25,11 @@ export function validateContent(data) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(entry.id) || entryIds.has(entry.id)) throw new Error(`内容 ID 无效或重复：${entry.id}`);
     if (!types.has(entry.type) || !entry.title || !entry.description || !Array.isArray(entry.tags)) throw new Error(`内容配置不完整：${entry.id}`);
     if (!Array.isArray(entry.sections) || !entry.sections.length || entry.sections.some(s => !s.heading || !Array.isArray(s.paragraphs) || s.paragraphs.some(p => typeof p !== 'string') || (s.code !== undefined && (typeof s.code !== 'string' || !s.code.trim())))) throw new Error(`正文配置不完整：${entry.id}`);
+    if (entry.demoExample !== undefined) {
+      const kind = entry.visual;
+      const length = kind === 'triplet' ? 3 : 2;
+      if (!['container','triplet','rain'].includes(kind) || !Array.isArray(entry.demoExample) || entry.demoExample.length < length || entry.demoExample.length > 12 || entry.demoExample.some(n => !Number.isInteger(n) || n < (kind === 'triplet' ? -99 : 0) || n > 99) || !entry.demoIntro || !entry.demoSummary || !safeURL(entry.problemUrl) || new URL(entry.problemUrl).hostname !== 'leetcode.cn') throw new Error('演示配置不完整：' + entry.id);
+    }
     entryIds.add(entry.id);
   }
 }
@@ -39,7 +44,8 @@ export function buildSite({ outputDirectory = path.join(root, 'dist'), data = re
   const routeOf = entry => `${sectionOf(entry).id}/${entry.id}/`;
   const css = readFileSync(path.join(root, 'src/styles.css'), 'utf8');
   const client = readFileSync(path.join(root, 'src/client.js'), 'utf8');
-  const revision = createHash('sha256').update(css + client + JSON.stringify(data)).digest('hex').slice(0, 10);
+  const demoScript = readFileSync(path.join(root, 'src/algorithm-demo.mjs'), 'utf8');
+  const revision = createHash('sha256').update(css + client + demoScript + JSON.stringify(data)).digest('hex').slice(0, 10);
   const art = readFileSync(path.join(root, 'src/hero-art.html'), 'utf8');
   const pages = new Map();
   const arrow = '<span aria-hidden="true">↗</span>';
@@ -71,6 +77,33 @@ export function buildSite({ outputDirectory = path.join(root, 'dist'), data = re
     return `<nav class="collection-tabs glass" aria-label="内容分类"><span class="glass-material" aria-hidden="true"></span>${navLink(u('library/'), '全部内容', current === 'library')}${sections.map(s => navLink(u(s.id + '/'), s.label, current === s.id)).join('')}</nav>`;
   }
 
+  function algorithmDemo(entry) {
+    if (!entry.demoExample) return '';
+    const legend = [
+      ['left','L · 左指针'],['right','R · 右指针'],
+      entry.visual === 'triplet' ? ['fixed','i · 固定值'] : ['water',entry.visual === 'rain' ? '已结算的雨水' : '当前容器面积']
+    ];
+    return `<section class="article-section algorithm-demo" id="algorithm-demo" aria-labelledby="algorithm-demo-title" data-algorithm="${h(entry.visual)}" data-example="${h(entry.demoExample.join(','))}">
+      <p class="demo-kicker">ALGORITHM LAB</p><h2 id="algorithm-demo-title">交互演示</h2><p>${h(entry.demoIntro)}</p>
+      <figure class="demo-figure"><ul class="demo-legend" aria-label="图例">${legend.map(([mark,label])=>`<li><span class="demo-swatch demo-swatch-${mark}" aria-hidden="true"></span>${label}</li>`).join('')}</ul>
+        <div class="demo-static" data-demo-static><ol class="demo-strip" aria-label="初始数组">${entry.demoExample.map((n,i)=>`<li><small>${i}</small><strong>${n}</strong></li>`).join('')}</ol><p>${h(entry.demoSummary)}</p></div>
+        <div class="demo-chart" data-demo-chart hidden></div>
+        <figcaption data-demo-status role="status" aria-live="polite" aria-atomic="true" hidden><strong data-demo-label></strong><span data-demo-why></span><output data-demo-value></output></figcaption>
+      </figure>
+      <div class="demo-tools" data-demo-tools hidden>
+        <label class="demo-progress"><span>执行步数 <output data-demo-step></output></span><input data-demo-range type="range" min="0" max="0" value="0" step="1"></label>
+        <div class="demo-actions">
+          <button class="demo-button" type="button" data-demo-prev>上一步</button><button class="demo-button demo-primary" type="button" data-demo-next>下一步</button>
+          <button class="demo-button" type="button" data-demo-play aria-pressed="false">播放</button><button class="demo-button" type="button" data-demo-reset>重置</button>
+        </div>
+        <form class="demo-form" data-demo-form novalidate>
+          <label>自定义数组<input type="text" data-demo-input required maxlength="96" autocomplete="off" spellcheck="false" aria-describedby="demo-input-help demo-input-error"></label>
+          <button class="demo-button" type="submit">使用数组</button><button class="demo-button" type="button" data-demo-example>恢复示例</button>
+          <p id="demo-input-help">${entry.visual === 'triplet' ? '3–12 个 −99 到 99 的整数' : '2–12 个 0 到 99 的整数'}，用逗号或空格隔开。</p><p class="demo-error" id="demo-input-error" role="alert" data-demo-error hidden></p>
+        </form>
+      </div></section>`;
+  }
+
   const home = context('');
   const homeBody = `<section class="hero shell"><div class="hero-copy"><p class="eyebrow">A PERSONAL COLLECTION</p><div class="identity-row"><img class="profile-avatar" src="${home.u('assets/avatar.jpg')}" width="42" height="42" alt="我的黑白线条头像"><p class="hello">${h(profile.greeting)}</p></div><h1>持续学习。<br><span>认真创造。</span></h1><p class="hero-description">${h(profile.description)}</p><div class="hero-actions"><a class="button glass-control" href="${home.u('library/')}">浏览笔记与项目 ${arrow}</a><a class="text-link" href="${home.u('about/')}">关于我 <span aria-hidden="true">→</span></a></div><p class="hero-footnote">一个持续更新的个人空间${profile.demo ? '<span class="demo-indicator">预览版 · 内容示例</span>' : ''}</p></div>${art.replaceAll('./assets/', home.u('assets/'))}</section><section class="shell category-section" aria-labelledby="explore-heading"><div class="section-heading compact"><div><p class="section-kicker">EXPLORE</p><h2 id="explore-heading">从这里开始</h2></div><span class="section-aside">学习与实践，各有归处。</span></div><div class="category-grid">${sections.map((s,i) => `<a class="category-card" href="${home.u(s.id+'/')}"><div class="category-top"><span>${pad(i+1)} / ${h(s.eyebrow || s.id.toUpperCase())}</span>${arrow}</div><h3>${h(s.label)}</h3><p>${h(s.description)}</p><span class="category-count">${pad(entries.filter(e=>e.type===s.type).length)} 篇内容</span></a>`).join('')}</div></section><section class="shell recent-section" aria-labelledby="recent-heading"><div class="section-heading"><div><p class="section-kicker">RECENT</p><h2 id="recent-heading">最近记录</h2></div><a class="text-link" href="${home.u('library/')}">查看全部 ${arrow}</a></div><div class="content-grid">${entries.slice(0,3).map(e=>card(e,home.u)).join('')}</div></section>`;
   pages.set('index.html', frame('', '', profile.description, 'home', homeBody, { legacy: true }));
@@ -92,7 +125,9 @@ export function buildSite({ outputDirectory = path.join(root, 'dist'), data = re
     const { u } = context(route);
     const related = entries.filter(e=>e.type===entry.type && e.id!==entry.id).slice(0,2);
     const resources = [[entry.url,'查看项目'],[entry.repository,'查看源码']].filter(([url])=>safeURL(url));
-    const body = `<article class="article-page shell">${breadcrumbs(u,[{label:s.label,href:s.id+'/'},{label:'正文'}])}<header class="article-header"><div class="article-meta"><a href="${u(s.id+'/')}">${h(s.label)}</a>${entry.date ? `<span>${h(entry.date)}</span>` : ''}${entry.demo ? '<span>内容示例</span>' : ''}</div><h1>${h(entry.title)}</h1><p class="article-lead">${h(entry.description)}</p><div class="article-actions"><div class="article-tags">${entry.tags.map(t=>`<span>${h(t)}</span>`).join('')}</div><button class="button glass-control small-button" data-copy-link>复制链接 ${arrow}</button></div></header><div class="article-layout"><div class="article-main"><div class="article-visual">${cover(entry,entries.indexOf(entry))}</div>${entry.demo ? '<aside class="entry-demo">内容模板示例。以下是写作结构，等待替换为你的真实记录与项目成果。</aside>' : ''}${entry.sections.map((part,i)=>`<section class="article-section" id="section-${i+1}"><h2>${h(part.heading)}</h2>${part.paragraphs.map(p=>`<p>${h(p)}</p>`).join('')}${part.code ? `<pre tabindex="0" aria-label="Python 示例"><code>${h(part.code)}</code></pre>` : ''}</section>`).join('')}${resources.length ? `<div class="resource-links">${resources.map(([url,label])=>`<a class="button glass-control" href="${h(safeURL(url))}" target="_blank" rel="noopener noreferrer">${label} ${arrow}</a>`).join('')}</div>` : ''}<a class="text-link article-back" href="${u(s.id+'/')}">← 返回${h(s.label)}</a></div><aside class="article-toc"><p>本页目录</p><nav aria-label="文章目录">${entry.sections.map((part,i)=>`<a href="#section-${i+1}">${h(part.heading)}</a>`).join('')}</nav><a class="toc-category" href="${u(s.id+'/')}">浏览${h(s.label)} ${arrow}</a></aside></div>${related.length ? `<section class="related-section" aria-labelledby="related-heading"><div class="section-heading"><h2 id="related-heading">继续阅读</h2><a class="text-link" href="${u(s.id+'/')}">全部${h(s.label)} ${arrow}</a></div><div class="related-links">${related.map(e=>`<a href="${u(routeOf(e))}"><span>${h(e.title)}</span>${arrow}</a>`).join('')}</div></section>` : ''}</article>`;
+    const problemURL = entry.problemUrl ? safeURL(entry.problemUrl) : null;
+    const demo = algorithmDemo(entry);
+    const body = `<article class="article-page shell">${breadcrumbs(u,[{label:s.label,href:s.id+'/'},{label:'正文'}])}<header class="article-header"><div class="article-meta"><a href="${u(s.id+'/')}">${h(s.label)}</a>${entry.date ? `<span>${h(entry.date)}</span>` : ''}${entry.demo ? '<span>内容示例</span>' : ''}</div><h1>${h(entry.title)}</h1><p class="article-lead">${h(entry.description)}</p><div class="article-actions"><div class="article-tags">${entry.tags.map(t=>`<span>${h(t)}</span>`).join('')}</div><div class="article-links">${problemURL ? `<a class="button glass-control small-button original-problem" href="${h(problemURL)}" target="_blank" rel="noopener noreferrer">LeetCode 原题<span class="sr-only">（在新标签页打开）</span></a>` : ''}<button class="button glass-control small-button" data-copy-link>复制链接</button></div></div></header><div class="article-layout"><div class="article-main"><div class="article-visual">${cover(entry,entries.indexOf(entry))}</div>${entry.demo ? '<aside class="entry-demo">内容模板示例。以下是写作结构，等待替换为你的真实记录与项目成果。</aside>' : ''}${entry.sections.map((part,i)=>`<section class="article-section" id="section-${i+1}"><h2>${h(part.heading)}</h2>${part.paragraphs.map(p=>`<p>${h(p)}</p>`).join('')}${part.code ? `<pre tabindex="0" aria-label="Python 示例"><code>${h(part.code)}</code></pre>` : ''}</section>${i===0 ? demo : ''}`).join('')}${resources.length ? `<div class="resource-links">${resources.map(([url,label])=>`<a class="button glass-control" href="${h(safeURL(url))}" target="_blank" rel="noopener noreferrer">${label} ${arrow}</a>`).join('')}</div>` : ''}<a class="text-link article-back" href="${u(s.id+'/')}">← 返回${h(s.label)}</a></div><aside class="article-toc"><p>本页目录</p><nav aria-label="文章目录">${entry.sections.map((part,i)=>`<a href="#section-${i+1}">${h(part.heading)}</a>${i===0 && demo ? '<a href="#algorithm-demo">交互演示</a>' : ''}`).join('')}</nav><a class="toc-category" href="${u(s.id+'/')}">浏览${h(s.label)} ${arrow}</a></aside></div>${related.length ? `<section class="related-section" aria-labelledby="related-heading"><div class="section-heading"><h2 id="related-heading">继续阅读</h2><a class="text-link" href="${u(s.id+'/')}">全部${h(s.label)} ${arrow}</a></div><div class="related-links">${related.map(e=>`<a href="${u(routeOf(e))}"><span>${h(e.title)}</span>${arrow}</a>`).join('')}</div></section>` : ''}</article>`;
     pages.set(`${route}index.html`,frame(route,entry.title,entry.description,s.id,body,{article:true}));
   }
 
@@ -110,6 +145,7 @@ export function buildSite({ outputDirectory = path.join(root, 'dist'), data = re
   cpSync(path.join(root,'public'),out,{recursive:true});
   writeFileSync(path.join(out,'styles.css'),css);
   writeFileSync(path.join(out,'app.js'),client);
+  writeFileSync(path.join(out,'algorithm-demo.js'),demoScript);
   writeFileSync(path.join(out,'.nojekyll'),'');
   for (const [file,html] of pages) { mkdirSync(path.dirname(path.join(out,file)),{recursive:true}); writeFileSync(path.join(out,file),html); }
   return { pages: [...pages.keys()], outputDirectory:out };
