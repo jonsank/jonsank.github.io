@@ -4,7 +4,7 @@
     "name": "你的名字",
     "demo": true,
     "greeting": "关于学习，关于创造。",
-    "description": "AI 学习笔记、阶段报告和项目实践。记录思考，也记录把想法实现的过程。",
+    "description": "AI 与算法学习笔记、阶段报告和项目实践。记录思考，也记录把想法实现的过程。",
     "aboutLead": "把知识写下来，把想法做出来。",
     "about": [
       "我正在把 AI 学习、阅读和动手实践，整理成一个持续更新的个人空间。这里会放下笔记、阶段性的学习报告，以及亲手做过的项目。",
@@ -19,6 +19,111 @@
     "links": []
   },
   "entries": [
+    {
+      "id": "011-container-with-most-water",
+      "type": "algorithm",
+      "visual": "container",
+      "demo": false,
+      "title": "11. 盛最多水的容器：为什么敢丢掉短板？",
+      "description": "「短板决定水位」只解释了面积怎么算。真正要证明的是，移动短板不会漏掉更好的答案。",
+      "date": "2026-12-14",
+      "tags": [
+        "双指针",
+        "Python"
+      ],
+      "sections": [
+        {
+          "heading": "排除一整组候选",
+          "paragraphs": [
+            "假设当前左端不高于右端。保留左端，把右端换成中间任意一根柱子，宽度一定变小，水位最多还是左端的高度。所以当前这一对的面积，不小于所有仍以这一根柱子为左边界的候选。更新答案之后，可以丢掉左端。",
+            "右端更短时同理。两端等高时任选一边；下面的写法移右端。"
+          ]
+        },
+        {
+          "heading": "用小例子走一遍",
+          "paragraphs": [
+            "[1, 2, 4, 3] 的初始面积是 3。保留左端，换到高度 4 的柱子，面积反而只有 2。放弃左端后，高度 2 与高度 3 的两端就能得到面积 4。"
+          ]
+        },
+        {
+          "heading": "Python 实现",
+          "paragraphs": [
+            "每轮至少排除一个端点，时间 O(n)，额外空间 O(1)。"
+          ],
+          "code": "def max_area(height):\n    left, right = 0, len(height) - 1\n    best = 0\n    while left < right:\n        area = (right - left) * min(height[left], height[right])\n        best = max(best, area)\n        if height[right] <= height[left]:\n            right -= 1\n        else:\n            left += 1\n    return best"
+        }
+      ]
+    },
+    {
+      "id": "015-three-sum",
+      "type": "algorithm",
+      "visual": "triplet",
+      "demo": false,
+      "title": "15. 三数之和：找到答案后，为什么还会死循环？",
+      "description": "先证明和偏大或偏小时可以排除哪一端，再用三个数构造出命中后不推进的最小反例。",
+      "date": "2026-12-14",
+      "tags": [
+        "双指针",
+        "Python"
+      ],
+      "sections": [
+        {
+          "heading": "把三数问题拆成有序的两数问题",
+          "paragraphs": [
+            "排序后固定三元组的第一个值，在有序后缀中用左右端点凑出另外两个数。若和偏小，固定当前左端，把右端换成任何更小的值，也不可能凑够，因此排除左端。若和偏大，对称地排除右端。"
+          ]
+        },
+        {
+          "heading": "去重与推进是两件事",
+          "paragraphs": [
+            "在 [-1, 0, 1] 中，第一次试算恰好命中，而且不存在重复值。若只记录结果、运行去重循环，左右端点仍留在原地。下一轮会无限重复。",
+            "命中后，先跳过左右两侧相同的值，再把两个指针各往里移动一次。去重负责避免重复输出，移动负责让搜索区间变小。外层也要跳过相同的固定值。用 [0, 0, 0, 0] 检查：只应输出一个 [0, 0, 0]。"
+          ]
+        },
+        {
+          "heading": "Python 实现",
+          "paragraphs": [
+            "总时间 O(n²)。双指针阶段本身只用 O(1) 额外空间；Python 排序最坏需要 O(n) 辅助空间，不计输出。这一版会原地改变输入列表的顺序。"
+          ],
+          "code": "def three_sum(nums):\n    nums.sort()\n    result = []\n    for i, value in enumerate(nums):\n        if value > 0:\n            break\n        if i and value == nums[i - 1]:\n            continue\n        left, right = i + 1, len(nums) - 1\n        while left < right:\n            total = value + nums[left] + nums[right]\n            if total < 0:\n                left += 1\n            elif total > 0:\n                right -= 1\n            else:\n                result.append([value, nums[left], nums[right]])\n                while left < right and nums[left] == nums[left + 1]:\n                    left += 1\n                while left < right and nums[right] == nums[right - 1]:\n                    right -= 1\n                left += 1\n                right -= 1\n    return result"
+        }
+      ]
+    },
+    {
+      "id": "042-trapping-rain-water",
+      "type": "algorithm",
+      "visual": "rain",
+      "demo": false,
+      "title": "42. 接雨水：右侧没扫完，怎么先算左边？",
+      "description": "另一侧不必已经求出真正的最高点，只要见过一根足够高的柱子，就能把这一格的水量算定。",
+      "date": "2026-12-14",
+      "tags": [
+        "双指针",
+        "Python"
+      ],
+      "sections": [
+        {
+          "heading": "右侧只需要一个下界",
+          "paragraphs": [
+            "看 [3, 1, 0, 5, 4]。从两端开始，已知外侧有高度 3 和 4 的柱子。左指针走到高度 1 时，右边已知的 4 就足够挡住水，左边的 3 决定水位。后来找到更高的 5，也不会改变这一格的 2 格水量。",
+            "一般地，先处理已知最高点较低的一边。新柱子若低于这边旧的最高点，对侧已有足够高的挡板，可以直接加高度差；新柱子若更高，它本身就是这一侧新的最高点，这一格的水量是零。"
+          ]
+        },
+        {
+          "heading": "更新最高点在前，计算差值在后",
+          "paragraphs": [
+            "先更新 max，再减当前高度，自然覆盖零水量的情况。趟完 [3, 1, 0, 5, 4] 得到 2 + 3 = 5。对比第 11 题：那里排除一组不可能更优的候选，这里直接结算一格已经不会再变的贡献。"
+          ]
+        },
+        {
+          "heading": "Python 实现",
+          "paragraphs": [
+            "两边的已知最高点相等时，这一版处理右侧。时间 O(n)，额外空间 O(1)。"
+          ],
+          "code": "def trap(height):\n    if not height:\n        return 0\n    left, right = 0, len(height) - 1\n    leftmax, rightmax = height[left], height[right]\n    volume = 0\n    while left < right:\n        if leftmax < rightmax:\n            left += 1\n            leftmax = max(leftmax, height[left])\n            volume += leftmax - height[left]\n        else:\n            right -= 1\n            rightmax = max(rightmax, height[right])\n            volume += rightmax - height[right]\n    return volume"
+        }
+      ]
+    },
     {
       "id": "rag-learning-notes",
       "type": "note",
@@ -237,6 +342,14 @@
       "title": "AI 学习笔记",
       "eyebrow": "NOTES",
       "description": "把学习中的理解、疑问与实验，认真记录下来。"
+    },
+    {
+      "id": "algorithms",
+      "type": "algorithm",
+      "label": "算法笔记",
+      "title": "算法学习笔记",
+      "eyebrow": "ALGORITHMS",
+      "description": "从一个反例出发，推导解法，再用 Python 验证。第一组笔记围绕同一个问题：双指针每移动一步，凭什么不会漏解？"
     },
     {
       "id": "reports",

@@ -31,6 +31,23 @@ for (const file of result.pages) {
     links++;
   }
 }
+const notes = data.entries.filter(entry => entry.type === 'algorithm');
+assert(notes.length >= 3, '算法栏目应包含首批笔记');
+const archive = readFileSync(path.join(result.outputDirectory,'algorithms/index.html'),'utf8');
+assert(archive.includes('<h1>算法学习笔记</h1>'));
+assert(archive.includes('aria-current="page">算法笔记</a>'));
+for (const note of notes) {
+  const file = 'algorithms/' + note.id + '/index.html';
+  assert(result.pages.includes(file), '算法笔记缺少独立页面：' + note.id);
+  const html = readFileSync(path.join(result.outputDirectory,file),'utf8');
+  assert(html.includes('<pre tabindex="0" aria-label="Python 示例"><code>def '));
+  assert(html.includes('&lt;'), '代码比较运算符应正确转义');
+  assert(!html.includes('class="entry-demo"'));
+}
+const invalidCode=structuredClone(data);
+invalidCode.entries.find(entry=>entry.type==='algorithm').sections[0].code=42;
+assert.throws(()=>validateContent(invalidCode),/正文配置不完整/);
+
 const extended=structuredClone(data);
 extended.sections.push({id:'reading',type:'reading',label:'阅读',title:'阅读记录',description:'测试新增栏目',eyebrow:'READING'});
 extended.entries.push({...structuredClone(data.entries[0]),id:'new-reading-note',type:'reading',title:'新增栏目验证'});

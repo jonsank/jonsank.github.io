@@ -6,11 +6,11 @@
 
 - `/`：个人入口、栏目入口与最近三篇记录。
 - `/library/`：全部内容，可搜索。
-- `/notes/`、`/reports/`、`/projects/`：三个独立栏目。
+- `/notes/`、`/algorithms/`、`/reports/`、`/projects/`：四个独立栏目。
 - `/notes/rag-learning-notes/` 等：每篇笔记、报告与项目的独立正文页。
 - `/about/`、`/contact/`：个人介绍和联系方式。
 
-主导航为「首页、笔记与项目、关于」，联系单独作为操作入口。AI 笔记、学习报告和项目实践合并在「笔记与项目」父栏目下，仅在内容区域展示细分类目子导航。
+主导航为「首页、笔记与项目、关于」，联系单独作为操作入口。AI 笔记、算法笔记、学习报告和项目实践合并在「笔记与项目」父栏目下，仅在内容区域展示细分类目子导航。
 
 所有页面均预先生成完整 HTML，可以直接刷新、分享、收藏。站内点击通过渐进增强的无刷新导航切换：顶栏保持不动，正文淡出与淡入，网址和页面标题同步更新。浏览器前进后退会恢复搜索条件与阅读位置；普通新标签页打开和手动刷新仍使用独立静态页面。请求失败、登录失效或部署版本变化时会回退到普通页面导航。没有单页应用的路由回退要求，支持 GitHub Pages 的根站点与仓库子路径。旧的 `/#entry=...`、`/#about` 等链接在 JavaScript 可用时自动跳转到对应新页面。
 
@@ -34,9 +34,9 @@ npm run check  # 生成页面，检查链接并验证新增栏目
 - `sections`：栏目配置，自动用于父栏目内的子导航、栏目入口和栏目列表页。
 - `entries`：内容列表，自动生成卡片与独立正文。首页展示列表前 3 篇。
 
-每篇内容的 `id` 使用唯一的小写英文、数字或连字符。`type` 对应一个栏目的 `type`。`sections` 填正文小节与段落，`tags` 填标签，`date` 留空不显示日期。`demo: true` 会保留明确的示例提示；换成真实内容后设为 `false`。
+每篇内容的 `id` 使用唯一的小写英文、数字或连字符。`type` 对应一个栏目的 `type`。`sections` 填正文小节与段落（小节可选 `code` 字段，用于 Python 代码块），`tags` 填标签，`date` 留空不显示日期。`demo: true` 会保留明确的示例提示；换成真实内容后设为 `false`。
 
-`visual` 选择卡片封面：`rag`（知识连接）、`report`（图表）、`project`（应用界面）、`prompt`（提示词）、`reading`（书页）、`garden`（网页布局）。项目的 `url` 与 `repository` 可填写演示和源码链接，仅接受 HTTP/HTTPS。
+`visual` 选择卡片封面：`rag`（知识连接）、`report`（图表）、`project`（应用界面）、`prompt`（提示词）、`reading`（书页）、`garden`（网页布局）、`container`／`triplet`／`rain`（双指针算法）。项目的 `url` 与 `repository` 可填写演示和源码链接，仅接受 HTTP/HTTPS。
 
 头像在 `public/assets/avatar.jpg`；插画在 `public/assets/wireframe.svg` 与 `src/covers.mjs`。修改源码而非 `dist/`，重新生成时 `dist/` 会被完整替换。
 
